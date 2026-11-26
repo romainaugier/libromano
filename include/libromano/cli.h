@@ -42,6 +42,7 @@ typedef struct CLIParser {
     Vector positional_args;
     char* program_name;
     char* description;
+    bool autodetect_help;
 } CLIParser;
 
 ROMANO_API bool cli_parser_init(CLIParser* parser);
@@ -62,6 +63,12 @@ ROMANO_API void cli_parser_set_program_info(CLIParser* parser,
                                             const char* description);
 
 ROMANO_API void cli_parser_print_help(CLIParser* parser);
+
+/*
+ * When -h or --help is anywhere on the command line, cli_parser_parse prints the help, releases
+ * the parser and exits the program with 0, before parsing (and failing on) the other arguments
+ */
+ROMANO_API void cli_parser_autodetect_help(CLIParser* parser);
 
 ROMANO_API bool cli_parser_parse(CLIParser* parser, int argc, char** argv);
 

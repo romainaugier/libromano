@@ -10,6 +10,7 @@
 #include <ctype.h>
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 struct CLIArg {
     size_t flags;
@@ -81,6 +82,7 @@ bool cli_parser_init(CLIParser* parser)
 
     parser->program_name = NULL;
     parser->description = NULL;
+    parser->autodetect_help = false;
 
     return true;
 }
@@ -223,9 +225,9 @@ void cli_parser_print_help(CLIParser* parser)
             continue;
 
         if(arg->short_name != CLI_NO_SHORT_NAME)
-            printf("  -%c, --%-13s", arg->short_name, arg->name);
+            printf("  -%c, --%-14s", arg->short_name, arg->name);
         else
-            printf("  --%-17s", arg->name);
+            printf("  --%-18s", arg->name);
 
         if(arg->help_text != NULL)
             printf("%s", arg->help_text);
@@ -599,6 +601,18 @@ bool cli_parser_parse_positional_argument(CLIParser* parser, char* arg_str, size
     return true;
 }
 
+void cli_parser_autodetect_help(CLIParser* parser)
+{
+    ROMANO_ASSERT(parser != NULL, "parser is NULL");
+
+    parser->autodetect_help = true;
+}
+
+ROMANO_FORCE_INLINE bool cli_parser_is_help_flag(const char* arg_str)
+{
+    return strcmp(arg_str, "-h") == 0 || strcmp(arg_str, "--help") == 0;
+}
+
 bool cli_parser_parse(CLIParser* parser, int argc, char** argv)
 {
     int i;
@@ -609,13 +623,25 @@ bool cli_parser_parse(CLIParser* parser, int argc, char** argv)
     if(parser->program_name == NULL && argc > 0)
         cli_parser_set_program_info(parser, argv[0], NULL);
 
+    if(parser->autodetect_help)
+    {
+        for(i = 1; i < argc; i++)
+        {
+            if(cli_parser_is_help_flag(argv[i]))
+            {
+                cli_parser_print_help(parser);
+                cli_parser_release(parser);
+                exit(0);
+            }
+        }
+    }
+
     if(argc == 1)
         return true;
 
     for(i = 1; i < argc; i++)
     {
-        /* Check for help flag */
-        if(strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0)
+        if(cli_parser_is_help_flag(argv[i]))
         {
             cli_parser_print_help(parser);
             return false;

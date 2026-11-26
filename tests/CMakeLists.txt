@@ -38,6 +38,14 @@ foreach(test_file ${TEST_FILES})
         target_include_directories(${TESTNAME} PRIVATE ${PROJECT_SOURCE_DIR}/src)
     endif()
 
+    if(TESTNAME STREQUAL "test_cli")
+        add_executable(cli_help_app ${CMAKE_CURRENT_SOURCE_DIR}/cli_help_app.c)
+        set_target_options(cli_help_app)
+        target_link_libraries(cli_help_app ${PROJECT_NAME})
+        add_dependencies(${TESTNAME} cli_help_app)
+        target_compile_definitions(${TESTNAME} PRIVATE CLI_HELP_APP="$<TARGET_FILE:cli_help_app>")
+    endif()
+
     add_test(NAME ${TESTNAME}
              COMMAND ${TESTNAME}
              WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

@@ -98,6 +98,26 @@ libromano allocates with [mimalloc](https://github.com/microsoft/mimalloc) (MIT,
 
 Sanitizer builds (`--addrsan`, `--leaksan`, `--threadsan`) use the C runtime instead, so that ASan and valgrind see every allocation. It can also be turned off with `-DROMANO_MIMALLOC=OFF` (CMake) or `targets(cc, common, mimalloc=false)` / `bob build --no-mimalloc`.
 
+## Command line parsing
+
+```c
+CLIParser cli;
+cli_parser_init(&cli);
+cli_parser_set_program_info(&cli, "tool", "What the tool does");
+cli_parser_add_arg(&cli, "input", 0, CLI_NO_SHORT_NAME, CLIArgMode_Positional, CLIArgType_Str, CLIArgAction_Store, "Input file");
+cli_parser_add_arg(&cli, "output", 0, 'o', CLIArgMode_Optional, CLIArgType_Str, CLIArgAction_Store, "Output file");
+
+/* -h/--help anywhere on the command line prints the help and exits with 0 */
+cli_parser_autodetect_help(&cli);
+
+if(!cli_parser_parse(&cli, argc, argv))
+    return 1;
+
+const char* input = cli_parser_arg_get_str(&cli, "input", 0, NULL);
+```
+
+Without `cli_parser_autodetect_help`, `cli_parser_parse` prints the help and returns false when it reaches `-h`/`--help`.
+
 ## Tests
 
 ```bash

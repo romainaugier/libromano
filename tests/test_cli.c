@@ -6,6 +6,7 @@
 
 #include "libromano/cli.h"
 #include "libromano/error.h"
+#include "libromano/process.h"
 
 #define ARGV(...) (char*[]){ "program", __VA_ARGS__, NULL }
 #define ARGC(argv) test_argc(argv)
@@ -192,6 +193,37 @@ static void test_help_and_empty(void)
     cli_parser_release(&parser);
 }
 
+static void run_help_app(const char* const* argv, const char* expected_out)
+{
+    ProcessOptions options;
+    ProcessResult result;
+
+    memset(&options, 0, sizeof(ProcessOptions));
+    options.argv = argv;
+    options.flags = ProcessFlag_CaptureStdout;
+    options.timeout_ms = 30000;
+
+    TEST_ASSERT(process_run(&options, &result));
+    TEST_CHECK_EQ_INT(result.exit_code, 0);
+    TEST_CHECK(result.out != NULL && strstr(result.out, expected_out) != NULL);
+
+    process_result_release(&result);
+}
+
+/* cli_help_app parses with cli_parser_autodetect_help and prints "parsed" if cli_parser_parse returns */
+static void test_autodetect_help(void)
+{
+    const char* help[] = { CLI_HELP_APP, "input.txt", "--help", NULL };
+    const char* short_help[] = { CLI_HELP_APP, "-h", NULL };
+    const char* help_after_error[] = { CLI_HELP_APP, "--unknown", "-v", "-h", NULL };
+    const char* no_help[] = { CLI_HELP_APP, "input.txt", "-v", NULL };
+
+    run_help_app(help, "Usage: cli_help_app input [options]");
+    run_help_app(short_help, "Autodetected help");
+    run_help_app(help_after_error, "Show this help message and exit");
+    run_help_app(no_help, "parsed");
+}
+
 static const char* const g_tokens[] = {
     "in", "out", "extra", "--verbose", "-v", "-n=5", "-n", "12", "--threshold", "0.25", "-t:1e3",
     "--enable-feature=true", "--enable-feature=0", "-l", "--level", "-q", "--name", "\"x\"", "--name=abc",
@@ -242,5 +274,6 @@ TEST_MAIN(
     TEST(test_required_named_argument),
     TEST(test_errors),
     TEST(test_help_and_empty),
+    TEST(test_autodetect_help),
     TEST(test_fuzz_command_lines),
 )
